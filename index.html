@@ -1,0 +1,1226 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Matrik Lite — Edit Cepat HP</title>
+    <meta name="theme-color" content="#0d99ff">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Alex+Brush&family=Anton&family=Bebas+Neue&family=Caveat:wght@600&family=Dancing+Script:wght@600;700&family=Great+Vibes&family=Inter:wght@400;500;600;700;800&family=Montserrat:wght@500;700;800&family=Oswald:wght@600;700&family=Pacifico&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@500;700;800&family=Poppins:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+            overscroll-behavior: none;
+            user-select: none;
+        }
+        .stage-dots {
+            background-color: #f1f5f9;
+            background-image: radial-gradient(#cbd5e1 1px, transparent 1px);
+            background-size: 18px 18px;
+        }
+        .mobile-el-selected {
+            outline: 2.5px solid #0d99ff;
+            outline-offset: 2px;
+            box-shadow: 0 0 0 6px rgba(13, 153, 255, 0.16);
+        }
+        /* Animasi Bottom Sheet Mobile App */
+        .bottom-sheet {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .bottom-sheet.closed {
+            transform: translateY(105%);
+        }
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="bg-slate-100 text-slate-900 h-[100dvh] w-screen overflow-hidden flex flex-col justify-between">
+
+    <!-- ==================== 1. MOBILE APP TOP BAR ==================== -->
+    <header class="h-14 bg-white/95 backdrop-blur-md border-b border-slate-200/80 px-3.5 flex items-center justify-between shrink-0 z-30">
+        <div class="flex items-center space-x-2.5 min-w-0">
+            <button onclick="openJsonWelcomeModal()" title="Buka File JSON Lain" class="w-9 h-9 rounded-2xl bg-gradient-to-br from-[#0d99ff] to-indigo-600 text-white flex items-center justify-center shadow-md shadow-blue-500/20 shrink-0 active:scale-95 transition">
+                <i class="fa-solid fa-bolt text-sm"></i>
+            </button>
+            <div class="min-w-0">
+                <div class="flex items-center space-x-1.5">
+                    <span class="text-xs font-extrabold tracking-tight text-slate-900">Matrik</span>
+                    <span class="px-1.5 py-0.5 text-[9px] font-bold uppercase rounded-full bg-blue-500/10 text-[#0d99ff]">Lite</span>
+                </div>
+                <p id="mobile-doc-title" class="text-[11px] text-slate-500 truncate max-w-[145px] sm:max-w-xs">Poster Event 2026</p>
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-1.5 shrink-0">
+            <button onclick="undoMobile()" id="btn-m-undo" class="w-9 h-9 rounded-xl bg-slate-100 active:bg-slate-200 flex items-center justify-center text-slate-600 disabled:opacity-35 transition">
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+            </button>
+            <button onclick="document.getElementById('input-mobile-json').click()" class="px-3 h-9 rounded-xl bg-amber-500/15 active:bg-amber-500/25 text-amber-700 text-xs font-bold flex items-center space-x-1.5 transition">
+                <i class="fa-solid fa-file-import"></i>
+                <span>JSON</span>
+            </button>
+            <button onclick="exportMobilePNG()" class="px-3.5 h-9 rounded-xl bg-[#0d99ff] active:bg-blue-600 text-white text-xs font-bold flex items-center space-x-1.5 shadow-sm shadow-blue-500/25 transition">
+                <i class="fa-solid fa-download"></i>
+                <span>Simpan</span>
+            </button>
+        </div>
+    </header>
+    <input type="file" id="input-mobile-json" accept=".json" class="hidden">
+    <input type="file" id="input-mobile-replace-img" accept="image/*" class="hidden">
+
+    <!-- ==================== 2. MULTI-CANVAS PILL SWITCHER (JIKA >1 KANVAS) ==================== -->
+    <div id="mobile-canvas-switcher" class="hidden bg-white border-b border-slate-200/80 px-3 py-1.5 flex items-center space-x-2 overflow-x-auto no-scrollbar shrink-0 z-20"></div>
+
+    <!-- ==================== 3. CENTER MOBILE STAGE (TAP & DRAG FRIENDLY) ==================== -->
+    <main id="mobile-stage" class="flex-1 stage-dots overflow-hidden flex flex-col items-center justify-center relative p-4">
+        <div id="mobile-artboard-container" class="relative flex items-center justify-center">
+            <!-- Kanvas poster dirender otomatis sesuai ukuran layar HP -->
+        </div>
+
+        <!-- Floating Tip Bar -->
+        <div id="mobile-floating-hint" class="mt-3 px-3.5 py-1.5 rounded-full bg-slate-900/80 backdrop-blur-md text-white text-[11px] font-medium flex items-center space-x-2 shadow-lg">
+            <i class="fa-solid fa-hand-pointer text-[#38bdf8]"></i>
+            <span>Tap teks atau foto pada poster untuk edit cepat</span>
+        </div>
+    </main>
+
+    <!-- ==================== 4. MOBILE BOTTOM DOCK (QUICK ACTIONS) ==================== -->
+    <nav class="bg-white border-t border-slate-200 px-3 py-2 flex items-center justify-around shrink-0 z-30 pb-safe">
+        <button onclick="openJsonWelcomeModal()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-600 active:bg-slate-100">
+            <i class="fa-solid fa-folder-open text-base text-amber-500 mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Buka JSON</span>
+        </button>
+        <button onclick="openQuickListDrawer()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-600 active:bg-slate-100">
+            <i class="fa-solid fa-list-check text-base text-[#0d99ff] mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Daftar Isi</span>
+        </button>
+        <button onclick="addQuickMobileText()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-600 active:bg-slate-100">
+            <i class="fa-solid fa-plus-circle text-base text-emerald-500 mb-0.5"></i>
+            <span class="text-[10px] font-semibold">+ Teks</span>
+        </button>
+        <button onclick="saveMobileJSON()" class="flex flex-col items-center justify-center py-1 px-3 rounded-xl text-slate-600 active:bg-slate-100">
+            <i class="fa-solid fa-share-nodes text-base text-purple-500 mb-0.5"></i>
+            <span class="text-[10px] font-semibold">Ekspor JSON</span>
+        </button>
+    </nav>
+
+    <!-- ==================== 5. BOTTOM SHEET: QUICK EDITOR (TEKS / GAMBAR / BENTUK) ==================== -->
+    <div id="quick-edit-sheet" class="bottom-sheet closed fixed inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.16)] border-t border-slate-200 max-h-[68dvh] flex flex-col">
+        <!-- Drag Handle & Header -->
+        <div class="pt-2.5 pb-2 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <div class="flex items-center space-x-2">
+                <span id="sheet-el-badge" class="px-2.5 py-0.5 rounded-full bg-blue-500/10 text-[#0d99ff] text-[10px] font-extrabold uppercase">EDIT TEKS</span>
+                <span id="sheet-el-name" class="text-xs font-bold text-slate-700 truncate max-w-[160px]">Judul Utama</span>
+            </div>
+            <div class="flex items-center space-x-1.5">
+                <button onclick="deleteSelectedMobileEl()" title="Hapus Elemen" class="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center active:scale-90 transition">
+                    <i class="fa-solid fa-trash-can text-xs"></i>
+                </button>
+                <button onclick="closeQuickEditSheet()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center active:scale-90 transition">
+                    <i class="fa-solid fa-xmark text-sm"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Konten Sheet (Scrollable) -->
+        <div class="p-4 overflow-y-auto space-y-4">
+            <!-- A. PANEL EDIT CEPAT TEKS -->
+            <div id="sheet-text-controls" class="hidden space-y-3.5">
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Isi Teks</label>
+                    <textarea id="m-text-input" rows="2" class="w-full bg-slate-100 border border-slate-200 rounded-2xl p-3 text-sm font-medium outline-none focus:border-[#0d99ff] focus:bg-white transition"></textarea>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Pilih Jenis Font (Geser Samping)</label>
+                    <div id="m-font-carousel" class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1"></div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-3">
+                    <div class="bg-slate-100 rounded-2xl p-2.5">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                            <span>Ukuran Font</span>
+                            <span id="m-font-size-val" class="font-mono text-[#0d99ff]">48px</span>
+                        </div>
+                        <input type="range" id="m-font-size" min="12" max="220" value="48" class="w-full accent-[#0d99ff]">
+                    </div>
+                    <div class="bg-slate-100 rounded-2xl p-2.5 flex flex-col justify-between">
+                        <span class="text-[10px] font-bold text-slate-500">Perataan</span>
+                        <div class="grid grid-cols-3 gap-1 mt-1">
+                            <button onclick="setMobileTextAlign('left')" data-malign="left" class="m-align-btn py-1 rounded-lg bg-white text-xs"><i class="fa-solid fa-align-left"></i></button>
+                            <button onclick="setMobileTextAlign('center')" data-malign="center" class="m-align-btn py-1 rounded-lg text-xs"><i class="fa-solid fa-align-center"></i></button>
+                            <button onclick="setMobileTextAlign('right')" data-malign="right" class="m-align-btn py-1 rounded-lg text-xs"><i class="fa-solid fa-align-right"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Warna Teks Cepat</label>
+                    <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1">
+                        <input type="color" id="m-text-color" class="w-9 h-9 rounded-full border-0 bg-transparent cursor-pointer shrink-0">
+                        <button onclick="setMobileElColor('#ffffff')" class="w-8 h-8 rounded-full border border-slate-300 bg-white shrink-0"></button>
+                        <button onclick="setMobileElColor('#0f172a')" class="w-8 h-8 rounded-full bg-slate-900 shrink-0"></button>
+                        <button onclick="setMobileElColor('#0d99ff')" class="w-8 h-8 rounded-full bg-[#0d99ff] shrink-0"></button>
+                        <button onclick="setMobileElColor('#f59e0b')" class="w-8 h-8 rounded-full bg-amber-500 shrink-0"></button>
+                        <button onclick="setMobileElColor('#ef4444')" class="w-8 h-8 rounded-full bg-red-500 shrink-0"></button>
+                        <button onclick="setMobileElColor('#10b981')" class="w-8 h-8 rounded-full bg-emerald-500 shrink-0"></button>
+                        <button onclick="setMobileElGradient('#0d99ff','#ec4899')" class="px-3 h-8 rounded-full text-[10px] font-bold text-white shrink-0" style="background: linear-gradient(135deg, #0d99ff, #ec4899)">Gradasi</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- B. PANEL EDIT CEPAT GAMBAR / FOTO -->
+            <div id="sheet-image-controls" class="hidden space-y-3.5">
+                <button onclick="document.getElementById('input-mobile-replace-img').click()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[#0d99ff] to-indigo-600 text-white font-bold text-sm shadow-md shadow-blue-500/20 flex items-center justify-center space-x-2 active:scale-[0.98] transition">
+                    <i class="fa-solid fa-camera-rotate text-base"></i>
+                    <span>Ganti Foto dari Galeri HP</span>
+                </button>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-slate-100 rounded-2xl p-3">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                            <span>Zoom Foto</span>
+                            <span id="m-img-scale-val" class="font-mono text-[#0d99ff]">100%</span>
+                        </div>
+                        <input type="range" id="m-img-scale" min="60" max="260" value="100" class="w-full accent-[#0d99ff]">
+                    </div>
+                    <div class="bg-slate-100 rounded-2xl p-3">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                            <span>Sudut Melengkung</span>
+                            <span id="m-img-rad-val" class="font-mono text-[#0d99ff]">0px</span>
+                        </div>
+                        <input type="range" id="m-img-rad" min="0" max="200" value="0" class="w-full accent-[#0d99ff]">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div class="bg-slate-100 rounded-2xl p-2.5">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                            <span>Fokus Kiri-Kanan</span>
+                            <span id="m-img-px-val" class="font-mono">50%</span>
+                        </div>
+                        <input type="range" id="m-img-px" min="0" max="100" value="50" class="w-full accent-emerald-500">
+                    </div>
+                    <div class="bg-slate-100 rounded-2xl p-2.5">
+                        <div class="flex justify-between text-[10px] font-bold text-slate-500 mb-1">
+                            <span>Fokus Atas-Bawah</span>
+                            <span id="m-img-py-val" class="font-mono">50%</span>
+                        </div>
+                        <input type="range" id="m-img-py" min="0" max="100" value="50" class="w-full accent-emerald-500">
+                    </div>
+                </div>
+            </div>
+
+            <!-- C. PANEL EDIT CEPAT BENTUK / WARNA -->
+            <div id="sheet-shape-controls" class="hidden space-y-3">
+                <label class="block text-[11px] font-bold text-slate-500 uppercase">Warna & Gradasi Bentuk</label>
+                <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1">
+                    <input type="color" id="m-shape-color" class="w-9 h-9 rounded-full border-0 bg-transparent cursor-pointer shrink-0">
+                    <button onclick="setMobileElColor('#0d99ff')" class="w-8 h-8 rounded-full bg-[#0d99ff] shrink-0"></button>
+                    <button onclick="setMobileElColor('#f59e0b')" class="w-8 h-8 rounded-full bg-amber-500 shrink-0"></button>
+                    <button onclick="setMobileElColor('#10b981')" class="w-8 h-8 rounded-full bg-emerald-500 shrink-0"></button>
+                    <button onclick="setMobileElColor('#ef4444')" class="w-8 h-8 rounded-full bg-red-500 shrink-0"></button>
+                    <button onclick="setMobileElColor('#18181b')" class="w-8 h-8 rounded-full bg-zinc-900 shrink-0"></button>
+                    <button onclick="setMobileElGradient('#0d99ff','#9333ea')" class="px-3 h-8 rounded-full text-[10px] font-bold text-white shrink-0" style="background: linear-gradient(135deg, #0d99ff, #9333ea)">Gradasi 1</button>
+                    <button onclick="setMobileElGradient('#f59e0b','#e11d48')" class="px-3 h-8 rounded-full text-[10px] font-bold text-white shrink-0" style="background: linear-gradient(135deg, #f59e0b, #e11d48)">Gradasi 2</button>
+                </div>
+            </div>
+
+            <!-- D. KONTROL POSISI HALUS (D-PAD TOUCH) UNTUK SEMUA ELEMEN -->
+            <div class="pt-2 border-t border-slate-100 flex items-center justify-between">
+                <span class="text-[11px] font-bold text-slate-400">Geser Posisi Halus</span>
+                <div class="flex items-center space-x-1.5">
+                    <button onclick="nudgeSelectedEl(-8, 0)" class="w-9 h-9 rounded-xl bg-slate-100 active:bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-arrow-left text-xs"></i></button>
+                    <button onclick="nudgeSelectedEl(0, -8)" class="w-9 h-9 rounded-xl bg-slate-100 active:bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+                    <button onclick="nudgeSelectedEl(0, 8)" class="w-9 h-9 rounded-xl bg-slate-100 active:bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+                    <button onclick="nudgeSelectedEl(8, 0)" class="w-9 h-9 rounded-xl bg-slate-100 active:bg-slate-200 flex items-center justify-center"><i class="fa-solid fa-arrow-right text-xs"></i></button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== 6. BOTTOM SHEET: DAFTAR CEPAT TEKS & FOTO ==================== -->
+    <div id="quick-list-sheet" class="bottom-sheet closed fixed inset-x-0 bottom-0 z-40 bg-white rounded-t-3xl shadow-[0_-12px_40px_rgba(0,0,0,0.16)] border-t border-slate-200 max-h-[65dvh] flex flex-col">
+        <div class="pt-3 pb-2.5 px-4 border-b border-slate-100 flex items-center justify-between shrink-0">
+            <h3 class="text-xs font-extrabold uppercase tracking-wider text-slate-700">Daftar Teks & Foto di Poster</h3>
+            <button onclick="closeQuickListDrawer()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        <div id="mobile-elements-list" class="p-3 space-y-2 overflow-y-auto"></div>
+    </div>
+
+    <!-- ==================== 7. MODAL MASUKKAN FILE JSON (WELCOME / IMPORT) ==================== -->
+    <div id="json-welcome-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-4">
+        <div class="bg-white w-full max-w-md rounded-3xl p-5 shadow-2xl space-y-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-2.5">
+                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-[#0d99ff] to-indigo-600 text-white flex items-center justify-center shadow-md">
+                        <i class="fa-solid fa-bolt"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-base font-extrabold text-slate-900">Matrik Lite <span class="text-xs font-bold text-[#0d99ff]">Mobile</span></h2>
+                        <p class="text-[11px] text-slate-500">Edit cepat poster dari file JSON di HP</p>
+                    </div>
+                </div>
+                <button onclick="closeJsonWelcomeModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-500 flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Upload File JSON dari HP -->
+            <button onclick="document.getElementById('input-mobile-json').click()" class="w-full py-4 px-4 rounded-2xl border-2 border-dashed border-[#0d99ff] bg-blue-50/70 active:bg-blue-100 flex flex-col items-center justify-center text-center space-y-1.5 transition">
+                <i class="fa-solid fa-file-arrow-up text-2xl text-[#0d99ff]"></i>
+                <span class="text-sm font-extrabold text-slate-800">Pilih File .JSON dari HP</span>
+                <span class="text-[11px] text-slate-500">Mendukung semua file proyek dari Matrik Desktop</span>
+            </button>
+
+            <!-- Atau Paste Teks JSON Langsung -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11px] font-bold text-slate-500 uppercase">Atau Tempel Kode JSON</span>
+                    <button onclick="applyPastedJson()" class="text-xs font-bold text-[#0d99ff]">Muat JSON →</button>
+                </div>
+                <textarea id="paste-json-textarea" rows="3" placeholder='Tempel isi JSON di sini, lalu klik "Muat JSON"...' class="w-full bg-slate-100 border border-slate-200 rounded-2xl p-2.5 text-[11px] font-mono outline-none focus:border-[#0d99ff]"></textarea>
+            </div>
+
+            <!-- Contoh Cepat Siap Pakai -->
+            <div class="pt-1">
+                <span class="block text-[10px] font-bold text-slate-400 uppercase mb-2">Atau Coba Template Instan:</span>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="loadDemoMobilePreset('promo')" class="p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-left active:scale-95 transition">
+                        <div class="text-xs font-extrabold text-amber-900">Promo Produk</div>
+                        <div class="text-[10px] text-amber-700">1080 × 1350 • Foto + Judul</div>
+                    </button>
+                    <button onclick="loadDemoMobilePreset('event')" class="p-2.5 rounded-xl bg-indigo-50 border border-indigo-200 text-left active:scale-95 transition">
+                        <div class="text-xs font-extrabold text-indigo-900">Poster Event</div>
+                        <div class="text-[10px] text-indigo-700">1080 × 1350 • Modern Dark</div>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="m-toast" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-slate-900 text-white text-xs font-semibold px-4 py-2 rounded-full shadow-xl"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * DAFTAR FONT MOBILE LITE
+         * ============================================================================
+         */
+        const MOBILE_FONTS = [
+            { name: 'Plus Jakarta', family: "'Plus Jakarta Sans', sans-serif" },
+            { name: 'Poppins', family: "'Poppins', sans-serif" },
+            { name: 'Montserrat', family: "'Montserrat', sans-serif" },
+            { name: 'Inter', family: "'Inter', sans-serif" },
+            { name: 'Great Vibes', family: "'Great Vibes', cursive" },
+            { name: 'Dancing Script', family: "'Dancing Script', cursive" },
+            { name: 'Alex Brush', family: "'Alex Brush', cursive" },
+            { name: 'Pacifico', family: "'Pacifico', cursive" },
+            { name: 'Caveat', family: "'Caveat', cursive" },
+            { name: 'Anton', family: "'Anton', sans-serif" },
+            { name: 'Bebas Neue', family: "'Bebas Neue', sans-serif" },
+            { name: 'Oswald', family: "'Oswald', sans-serif" },
+            { name: 'Playfair', family: "'Playfair Display', serif" }
+        ];
+
+        /**
+         * ============================================================================
+         * STATE APLIKASI MATRIK LITE
+         * ============================================================================
+         */
+        const mobileState = {
+            title: 'Promo Kopi Nusantara',
+            pages: [],
+            activePageIndex: 0,
+            activeCanvasIndex: 0,
+            selectedId: null,
+            scale: 0.3,
+            history: []
+        };
+
+        const touchDrag = {
+            active: false,
+            startX: 0,
+            startY: 0,
+            origX: 0,
+            origY: 0,
+            moved: false
+        };
+
+        // Placeholder SVG gambar produk agar user langsung melihat slot foto yang bisa diganti
+        const SAMPLE_PHOTO_SVG = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`
+            <svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">
+                <defs>
+                    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#f59e0b"/>
+                        <stop offset="100%" stop-color="#b45309"/>
+                    </linearGradient>
+                </defs>
+                <rect width="800" height="600" fill="url(#bg)"/>
+                <circle cx="400" cy="250" r="95" fill="rgba(255,255,255,0.2)"/>
+                <text x="400" y="268" font-family="sans-serif" font-size="64" fill="#ffffff" text-anchor="middle">📷</text>
+                <text x="400" y="395" font-family="sans-serif" font-size="34" font-weight="bold" fill="#ffffff" text-anchor="middle">TAP UNTUK GANTI FOTO</text>
+            </svg>
+        `);
+
+        const DEMO_PRESETS = {
+            promo: {
+                title: 'Promo Kopi Nusantara',
+                pages: [{
+                    id: 'p1',
+                    name: 'Halaman 1',
+                    canvases: [{
+                        id: 'c1',
+                        name: 'Feed 4:5',
+                        width: 1080,
+                        height: 1350,
+                        bgType: 'gradient',
+                        bg: '#fffbeb',
+                        bgGradC1: '#fef3c7',
+                        bgGradC2: '#fde68a',
+                        bgGradAngle: 160,
+                        elements: [
+                            { id: 'm1', type: 'rect', name: 'Badge Promo', x: 80, y: 75, width: 340, height: 56, color: '#dc2626', borderRadius: 28, opacity: 1, visible: true },
+                            { id: 'm2', type: 'text', name: 'Teks Badge', x: 80, y: 89, width: 340, height: 40, text: 'DISKON SPESIAL 50%', fontFamily: "'Montserrat', sans-serif", fontSize: 24, fontWeight: '800', textAlign: 'center', color: '#ffffff', opacity: 1, visible: true },
+                            { id: 'm3', type: 'text', name: 'Judul Utama', x: 80, y: 165, width: 920, height: 220, text: 'KOPI ARABIKA\nNUSANTARA', fontFamily: "'Anton', sans-serif", fontSize: 104, fontWeight: '400', textAlign: 'left', color: '#451a03', opacity: 1, visible: true },
+                            { id: 'm4', type: 'image', name: 'Foto Produk Utama', x: 80, y: 420, width: 920, height: 520, src: SAMPLE_PHOTO_SVG, imgFit: 'cover', imgScale: 100, imgPosX: 50, imgPosY: 50, borderRadius: 32, opacity: 1, visible: true },
+                            { id: 'm5', type: 'rect', name: 'Kartu Harga', x: 80, y: 985, width: 920, height: 270, color: '#451a03', borderRadius: 32, opacity: 1, visible: true },
+                            { id: 'm6', type: 'text', name: 'Info Harga & Order', x: 125, y: 1025, width: 830, height: 190, text: 'HANYA Rp 39.000\nGratis Ongkir Seluruh Indonesia • Order via WA: 0812-3456-7890', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 38, fontWeight: '700', textAlign: 'left', color: '#fef3c7', opacity: 1, visible: true }
+                        ]
+                    }]
+                }]
+            },
+            event: {
+                title: 'Creative Summit 2026',
+                pages: [{
+                    id: 'p1',
+                    name: 'Halaman 1',
+                    canvases: [{
+                        id: 'c1',
+                        name: 'Poster 4:5',
+                        width: 1080,
+                        height: 1350,
+                        bgType: 'gradient',
+                        bg: '#09090b',
+                        bgGradC1: '#0f172a',
+                        bgGradC2: '#1e1b4b',
+                        bgGradAngle: 145,
+                        elements: [
+                            { id: 'e1', type: 'circle', name: 'Aksen Glow', x: 560, y: -120, width: 650, height: 650, color: '#0d99ff', opacity: 0.28, visible: true },
+                            { id: 'e2', type: 'text', name: 'Label Acara', x: 80, y: 90, width: 920, height: 48, text: 'WORKSHOP & TALKSHOW DESAIN', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 28, fontWeight: '800', textAlign: 'left', color: '#38bdf8', opacity: 1, visible: true },
+                            { id: 'e3', type: 'text', name: 'Judul Event', x: 80, y: 165, width: 920, height: 300, text: 'Membangun Brand\nVisual yang Kuat\ndi Era Digital', fontFamily: "'Plus Jakarta Sans', sans-serif", fontSize: 82, fontWeight: '800', textAlign: 'left', color: '#ffffff', opacity: 1, visible: true },
+                            { id: 'e4', type: 'image', name: 'Foto Pembicara', x: 80, y: 510, width: 920, height: 480, src: SAMPLE_PHOTO_SVG, imgFit: 'cover', imgScale: 100, imgPosX: 50, imgPosY: 50, borderRadius: 28, opacity: 1, visible: true },
+                            { id: 'e5', type: 'text', name: 'Jadwal & Lokasi', x: 80, y: 1040, width: 920, height: 210, text: 'Sabtu, 24 Oktober 2026 • 13.00 WIB\nDaftar Sekarang: matrikdesign.id', fontFamily: "'Inter', sans-serif", fontSize: 34, fontWeight: '600', textAlign: 'left', color: '#e2e8f0', opacity: 1, visible: true }
+                        ]
+                    }]
+                }]
+            }
+        };
+
+        function showMobileToast(msg) {
+            const t = document.getElementById('m-toast');
+            t.textContent = msg;
+            t.classList.remove('opacity-0');
+            clearTimeout(t._timer);
+            t._timer = setTimeout(() => t.classList.add('opacity-0'), 2200);
+        }
+
+        function generateId() {
+            return 'm_' + Math.random().toString(36).substring(2, 9);
+        }
+
+        function getActiveCanvas() {
+            const page = mobileState.pages[mobileState.activePageIndex] || mobileState.pages[0];
+            return page.canvases[mobileState.activeCanvasIndex] || page.canvases[0];
+        }
+
+        function findElementById(list, id) {
+            for (const item of list) {
+                if (item.id === id) return item;
+                if (Array.isArray(item.children)) {
+                    const found = findElementById(item.children, id);
+                    if (found) return found;
+                }
+            }
+            return null;
+        }
+
+        function getSelectedMobileEl() {
+            if (!mobileState.selectedId) return null;
+            return findElementById(getActiveCanvas().elements, mobileState.selectedId);
+        }
+
+        function pushMobileHistory() {
+            mobileState.history.push(JSON.stringify(mobileState.pages));
+            if (mobileState.history.length > 25) mobileState.history.shift();
+            document.getElementById('btn-m-undo').disabled = mobileState.history.length <= 1;
+        }
+
+        function undoMobile() {
+            if (mobileState.history.length <= 1) return;
+            mobileState.history.pop();
+            mobileState.pages = JSON.parse(mobileState.history[mobileState.history.length - 1]);
+            document.getElementById('btn-m-undo').disabled = mobileState.history.length <= 1;
+            renderMobileCanvas();
+            showMobileToast('Undo');
+        }
+
+        /**
+         * ============================================================================
+         * PARSE & LOAD JSON DARI VERSI DESKTOP MAUPUN LITE
+         * ============================================================================
+         */
+        function loadJsonObjectIntoMobile(parsed) {
+            if (Array.isArray(parsed.pages) && parsed.pages.length > 0) {
+                mobileState.pages = parsed.pages.map(p => {
+                    if (Array.isArray(p.canvases)) return p;
+                    return {
+                        id: p.id || generateId(),
+                        name: p.name || 'Halaman 1',
+                        canvases: [{
+                            id: generateId(),
+                            name: 'Kanvas 1',
+                            width: p.width || 1080,
+                            height: p.height || 1350,
+                            bg: p.bg || '#ffffff',
+                            bgType: p.bgType || 'solid',
+                            bgGradC1: p.bgGradC1,
+                            bgGradC2: p.bgGradC2,
+                            bgGradAngle: p.bgGradAngle,
+                            elements: p.elements || []
+                        }]
+                    };
+                });
+            } else if (parsed.canvas && Array.isArray(parsed.elements)) {
+                mobileState.pages = [{
+                    id: 'p1',
+                    name: 'Halaman 1',
+                    canvases: [{
+                        id: 'c1',
+                        name: 'Kanvas Utama',
+                        width: parsed.canvas.width || 1080,
+                        height: parsed.canvas.height || 1350,
+                        bg: parsed.canvas.bg || '#ffffff',
+                        elements: parsed.elements
+                    }]
+                }];
+            } else {
+                throw new Error('Struktur JSON tidak dikenali');
+            }
+
+            mobileState.title = parsed.title || 'Desain Poster';
+            mobileState.activePageIndex = 0;
+            mobileState.activeCanvasIndex = 0;
+            mobileState.selectedId = null;
+            mobileState.history = [];
+            document.getElementById('mobile-doc-title').textContent = mobileState.title;
+            pushMobileHistory();
+            renderCanvasSwitcher();
+            renderMobileCanvas();
+            closeQuickEditSheet();
+        }
+
+        document.getElementById('input-mobile-json').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const parsed = JSON.parse(ev.target.result);
+                    loadJsonObjectIntoMobile(parsed);
+                    closeJsonWelcomeModal();
+                    showMobileToast('File JSON berhasil dimuat!');
+                } catch (err) {
+                    showMobileToast('File JSON tidak valid!');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        });
+
+        function applyPastedJson() {
+            const raw = document.getElementById('paste-json-textarea').value.trim();
+            if (!raw) {
+                showMobileToast('Tempel teks JSON terlebih dahulu');
+                return;
+            }
+            try {
+                const parsed = JSON.parse(raw);
+                loadJsonObjectIntoMobile(parsed);
+                closeJsonWelcomeModal();
+                showMobileToast('JSON berhasil dimuat!');
+            } catch (e) {
+                showMobileToast('Format JSON tidak valid!');
+            }
+        }
+
+        function loadDemoMobilePreset(key) {
+            loadJsonObjectIntoMobile(JSON.parse(JSON.stringify(DEMO_PRESETS[key])));
+            closeJsonWelcomeModal();
+            showMobileToast('Template dimuat — tap elemen untuk edit');
+        }
+
+        function openJsonWelcomeModal() {
+            document.getElementById('json-welcome-modal').classList.remove('hidden');
+        }
+        function closeJsonWelcomeModal() {
+            document.getElementById('json-welcome-modal').classList.add('hidden');
+        }
+
+        /**
+         * ============================================================================
+         * RENDER KANVAS RESPONSIF SESUAI LAYAR HP
+         * ============================================================================
+         */
+        function renderCanvasSwitcher() {
+            const bar = document.getElementById('mobile-canvas-switcher');
+            const allCanvases = [];
+            mobileState.pages.forEach((p, pIdx) => {
+                p.canvases.forEach((c, cIdx) => {
+                    allCanvases.push({ pIdx, cIdx, name: `${p.name} • ${c.name}` });
+                });
+            });
+
+            if (allCanvases.length <= 1) {
+                bar.classList.add('hidden');
+                return;
+            }
+            bar.classList.remove('hidden');
+            bar.innerHTML = '';
+            allCanvases.forEach(item => {
+                const isAct = item.pIdx === mobileState.activePageIndex && item.cIdx === mobileState.activeCanvasIndex;
+                const btn = document.createElement('button');
+                btn.className = `px-3 py-1 rounded-full text-[11px] font-bold shrink-0 transition ${
+                    isAct ? 'bg-[#0d99ff] text-white' : 'bg-slate-100 text-slate-600'
+                }`;
+                btn.textContent = item.name;
+                btn.onclick = () => {
+                    mobileState.activePageIndex = item.pIdx;
+                    mobileState.activeCanvasIndex = item.cIdx;
+                    mobileState.selectedId = null;
+                    closeQuickEditSheet();
+                    renderCanvasSwitcher();
+                    renderMobileCanvas();
+                };
+                bar.appendChild(btn);
+            });
+        }
+
+        function renderMobileCanvas() {
+            const cvs = getActiveCanvas();
+            const stage = document.getElementById('mobile-stage');
+            const container = document.getElementById('mobile-artboard-container');
+            container.innerHTML = '';
+
+            // Hitung skala otomatis agar pas dengan layar HP tanpa terpotong
+            const availW = stage.clientWidth - 28;
+            const availH = stage.clientHeight - 54;
+            const scale = Math.min(availW / cvs.width, availH / cvs.height, 0.9);
+            mobileState.scale = scale;
+
+            const wrapper = document.createElement('div');
+            wrapper.style.width = Math.round(cvs.width * scale) + 'px';
+            wrapper.style.height = Math.round(cvs.height * scale) + 'px';
+            wrapper.className = 'relative rounded-xl shadow-2xl overflow-hidden bg-white ring-1 ring-black/10';
+
+            const artboard = document.createElement('div');
+            artboard.style.width = cvs.width + 'px';
+            artboard.style.height = cvs.height + 'px';
+            artboard.style.transform = `scale(${scale})`;
+            artboard.style.transformOrigin = 'top left';
+            artboard.className = 'relative overflow-hidden';
+
+            if (cvs.bgType === 'gradient') {
+                artboard.style.background = `linear-gradient(${cvs.bgGradAngle ?? 135}deg, ${cvs.bgGradC1 || '#0d99ff'}, ${cvs.bgGradC2 || '#9333ea'})`;
+            } else {
+                artboard.style.background = cvs.bg || '#ffffff';
+            }
+
+            artboard.addEventListener('click', (e) => {
+                if (e.target === artboard) {
+                    mobileState.selectedId = null;
+                    closeQuickEditSheet();
+                    renderMobileCanvas();
+                }
+            });
+
+            function renderNode(el, isChild = false, parent = null) {
+                if (el.visible === false) return null;
+                const div = document.createElement('div');
+                const isSel = mobileState.selectedId === el.id;
+                div.className = 'absolute ' + (isSel ? 'mobile-el-selected' : '');
+
+                const relX = isChild && parent ? (el.x - parent.x) : el.x;
+                const relY = isChild && parent ? (el.y - parent.y) : el.y;
+
+                div.style.left = relX + 'px';
+                div.style.top = relY + 'px';
+                div.style.width = el.width + 'px';
+                div.style.height = el.height + 'px';
+                div.style.opacity = el.opacity ?? 1;
+                div.style.transform = `rotate(${el.rotation || 0}deg)`;
+
+                const defRad = el.borderRadius || 0;
+                const radiusCss = el.type === 'circle'
+                    ? '9999px'
+                    : `${el.radiusTL ?? defRad}px ${el.radiusTR ?? defRad}px ${el.radiusBR ?? defRad}px ${el.radiusBL ?? defRad}px`;
+
+                const isGrad = el.fillType === 'gradient';
+                const gradCss = `linear-gradient(${el.gradAngle ?? 135}deg, ${el.gradC1 || '#0d99ff'}, ${el.gradC2 || '#ec4899'})`;
+
+                if (el.type === 'text') {
+                    div.style.fontFamily = el.fontFamily || "'Inter', sans-serif";
+                    div.style.fontSize = (el.fontSize || 32) + 'px';
+                    div.style.fontWeight = el.fontWeight || '700';
+                    div.style.textAlign = el.textAlign || 'left';
+                    div.style.lineHeight = el.lineHeight || 1.25;
+                    div.style.whiteSpace = 'pre-wrap';
+                    div.style.wordBreak = 'break-word';
+                    div.style.padding = '4px';
+
+                    if (isGrad) {
+                        div.style.backgroundImage = gradCss;
+                        div.style.webkitBackgroundClip = 'text';
+                        div.style.backgroundClip = 'text';
+                        div.style.color = 'transparent';
+                    } else {
+                        div.style.color = el.color || '#0f172a';
+                    }
+                    div.textContent = el.text || '';
+                } else if (el.type === 'rect' || el.type === 'circle' || el.type === 'line') {
+                    div.style.background = isGrad ? gradCss : (el.color || '#0d99ff');
+                    div.style.borderRadius = radiusCss;
+                } else if (el.type === 'image') {
+                    div.style.overflow = 'hidden';
+                    div.style.borderRadius = radiusCss;
+                    const img = document.createElement('img');
+                    img.src = el.src;
+                    img.className = 'w-full h-full pointer-events-none';
+                    img.style.objectFit = el.imgFit || 'cover';
+                    const px = el.imgPosX ?? 50;
+                    const py = el.imgPosY ?? 50;
+                    const sc = (el.imgScale ?? 100) / 100;
+                    img.style.objectPosition = `${px}% ${py}%`;
+                    img.style.transformOrigin = `${px}% ${py}%`;
+                    img.style.transform = `scale(${sc})`;
+                    div.appendChild(img);
+                } else if (el.type === 'path' && Array.isArray(el.points)) {
+                    const svgNS = 'http://www.w3.org/2000/svg';
+                    const svg = document.createElementNS(svgNS, 'svg');
+                    svg.setAttribute('width', el.width);
+                    svg.setAttribute('height', el.height);
+                    const path = document.createElementNS(svgNS, 'path');
+                    let d = `M ${el.points[0].x} ${el.points[0].y}`;
+                    for (let i = 1; i < el.points.length; i++) {
+                        const p0 = el.points[i - 1], p1 = el.points[i];
+                        d += ` C ${p0.x + (p0.outX || 0)} ${p0.y + (p0.outY || 0)}, ${p1.x + (p1.inX || 0)} ${p1.y + (p1.inY || 0)}, ${p1.x} ${p1.y}`;
+                    }
+                    if (el.closed !== false) d += ' Z';
+                    path.setAttribute('d', d);
+                    path.setAttribute('fill', el.color || '#0d99ff');
+                    svg.appendChild(path);
+                    div.appendChild(svg);
+                }
+
+                if (Array.isArray(el.children)) {
+                    el.children.forEach(ch => {
+                        const cDom = renderNode(ch, true, el);
+                        if (cDom) div.appendChild(cDom);
+                    });
+                }
+
+                // Touch & Click Selection + Drag langsung di layar HP
+                const startDrag = (clientX, clientY) => {
+                    mobileState.selectedId = el.id;
+                    touchDrag.active = true;
+                    touchDrag.startX = clientX;
+                    touchDrag.startY = clientY;
+                    touchDrag.origX = el.x;
+                    touchDrag.origY = el.y;
+                    touchDrag.moved = false;
+                };
+
+                div.addEventListener('touchstart', (e) => {
+                    e.stopPropagation();
+                    const t = e.touches[0];
+                    startDrag(t.clientX, t.clientY);
+                }, { passive: true });
+
+                div.addEventListener('mousedown', (e) => {
+                    e.stopPropagation();
+                    startDrag(e.clientX, e.clientY);
+                });
+
+                div.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    openQuickEditForElement(el.id);
+                });
+
+                return div;
+            }
+
+            cvs.elements.forEach(el => {
+                const dom = renderNode(el, false, null);
+                if (dom) artboard.appendChild(dom);
+            });
+
+            wrapper.appendChild(artboard);
+            container.appendChild(wrapper);
+        }
+
+        // Touch & Mouse Move untuk geser elemen langsung di kanvas HP
+        function handleMoveDrag(clientX, clientY) {
+            if (!touchDrag.active) return;
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            const dx = (clientX - touchDrag.startX) / mobileState.scale;
+            const dy = (clientY - touchDrag.startY) / mobileState.scale;
+            if (Math.abs(dx) > 3 || Math.abs(dy) > 3) {
+                touchDrag.moved = true;
+                el.x = Math.round(touchDrag.origX + dx);
+                el.y = Math.round(touchDrag.origY + dy);
+                renderMobileCanvas();
+            }
+        }
+
+        function handleEndDrag() {
+            if (!touchDrag.active) return;
+            touchDrag.active = false;
+            if (touchDrag.moved) {
+                pushMobileHistory();
+            } else if (mobileState.selectedId) {
+                openQuickEditForElement(mobileState.selectedId);
+            }
+        }
+
+        window.addEventListener('touchmove', (e) => {
+            if (touchDrag.active) {
+                const t = e.touches[0];
+                handleMoveDrag(t.clientX, t.clientY);
+            }
+        }, { passive: true });
+        window.addEventListener('touchend', handleEndDrag);
+
+        window.addEventListener('mousemove', (e) => handleMoveDrag(e.clientX, e.clientY));
+        window.addEventListener('mouseup', handleEndDrag);
+
+        /**
+         * ============================================================================
+         * BOTTOM SHEET QUICK EDITOR (FONT, GANTI FOTO, WARNA)
+         * ============================================================================
+         */
+        function openQuickEditForElement(id) {
+            mobileState.selectedId = id;
+            const el = getSelectedMobileEl();
+            if (!el) return;
+
+            closeQuickListDrawer();
+            renderMobileCanvas();
+
+            const sheet = document.getElementById('quick-edit-sheet');
+            sheet.classList.remove('closed');
+
+            document.getElementById('sheet-el-badge').textContent =
+                el.type === 'text' ? 'EDIT TEKS' : el.type === 'image' ? 'GANTI FOTO' : 'EDIT BENTUK';
+            document.getElementById('sheet-el-name').textContent = el.name || el.type;
+
+            document.getElementById('sheet-text-controls').classList.toggle('hidden', el.type !== 'text');
+            document.getElementById('sheet-image-controls').classList.toggle('hidden', el.type !== 'image');
+            document.getElementById('sheet-shape-controls').classList.toggle('hidden', el.type === 'text' || el.type === 'image');
+
+            if (el.type === 'text') {
+                document.getElementById('m-text-input').value = el.text || '';
+                const fSize = el.fontSize || 32;
+                document.getElementById('m-font-size').value = fSize;
+                document.getElementById('m-font-size-val').textContent = fSize + 'px';
+                document.getElementById('m-text-color').value = el.color || '#0f172a';
+                renderMobileFontCarousel(el.fontFamily);
+                document.querySelectorAll('.m-align-btn').forEach(btn => {
+                    const act = btn.dataset.malign === (el.textAlign || 'left');
+                    btn.className = `m-align-btn py-1 rounded-lg text-xs ${act ? 'bg-white text-[#0d99ff] shadow-2xs' : 'text-slate-500'}`;
+                });
+            } else if (el.type === 'image') {
+                const sc = el.imgScale ?? 100;
+                const rad = el.borderRadius ?? 0;
+                const px = el.imgPosX ?? 50;
+                const py = el.imgPosY ?? 50;
+                document.getElementById('m-img-scale').value = sc;
+                document.getElementById('m-img-scale-val').textContent = sc + '%';
+                document.getElementById('m-img-rad').value = rad;
+                document.getElementById('m-img-rad-val').textContent = rad + 'px';
+                document.getElementById('m-img-px').value = px;
+                document.getElementById('m-img-px-val').textContent = px + '%';
+                document.getElementById('m-img-py').value = py;
+                document.getElementById('m-img-py-val').textContent = py + '%';
+            } else {
+                document.getElementById('m-shape-color').value = el.color || '#0d99ff';
+            }
+        }
+
+        function closeQuickEditSheet() {
+            document.getElementById('quick-edit-sheet').classList.add('closed');
+        }
+
+        function renderMobileFontCarousel(activeFamily) {
+            const box = document.getElementById('m-font-carousel');
+            box.innerHTML = '';
+            MOBILE_FONTS.forEach(f => {
+                const isAct = f.family === activeFamily;
+                const pill = document.createElement('button');
+                pill.className = `px-3.5 py-2 rounded-2xl border text-sm shrink-0 transition ${
+                    isAct
+                        ? 'border-[#0d99ff] bg-blue-50 text-[#0d99ff] font-bold shadow-2xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-700'
+                }`;
+                pill.style.fontFamily = f.family;
+                pill.textContent = f.name;
+                pill.onclick = () => {
+                    const el = getSelectedMobileEl();
+                    if (!el) return;
+                    el.fontFamily = f.family;
+                    pushMobileHistory();
+                    renderMobileFontCarousel(f.family);
+                    renderMobileCanvas();
+                };
+                box.appendChild(pill);
+            });
+        }
+
+        function setMobileTextAlign(align) {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.textAlign = align;
+            pushMobileHistory();
+            openQuickEditForElement(el.id);
+        }
+
+        function setMobileElColor(hex) {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.fillType = 'solid';
+            el.color = hex;
+            pushMobileHistory();
+            renderMobileCanvas();
+        }
+
+        function setMobileElGradient(c1, c2) {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.fillType = 'gradient';
+            el.gradC1 = c1;
+            el.gradC2 = c2;
+            el.gradAngle = 135;
+            pushMobileHistory();
+            renderMobileCanvas();
+        }
+
+        function nudgeSelectedEl(dx, dy) {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.x += dx;
+            el.y += dy;
+            pushMobileHistory();
+            renderMobileCanvas();
+        }
+
+        function deleteSelectedMobileEl() {
+            const cvs = getActiveCanvas();
+            if (!mobileState.selectedId) return;
+            cvs.elements = cvs.elements.filter(e => e.id !== mobileState.selectedId);
+            mobileState.selectedId = null;
+            closeQuickEditSheet();
+            pushMobileHistory();
+            renderMobileCanvas();
+            showMobileToast('Elemen dihapus');
+        }
+
+        function addQuickMobileText() {
+            const cvs = getActiveCanvas();
+            const el = {
+                id: generateId(),
+                type: 'text',
+                name: 'Teks Tambahan',
+                x: Math.round(cvs.width / 2 - 250),
+                y: Math.round(cvs.height / 2 - 40),
+                width: 500,
+                height: 90,
+                text: 'Teks Baru',
+                fontFamily: "'Plus Jakarta Sans', sans-serif",
+                fontSize: 54,
+                fontWeight: '800',
+                textAlign: 'center',
+                color: '#0d99ff',
+                opacity: 1,
+                visible: true
+            };
+            cvs.elements.push(el);
+            pushMobileHistory();
+            openQuickEditForElement(el.id);
+        }
+
+        // Ganti Foto dari Galeri HP
+        document.getElementById('input-mobile-replace-img').addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            const el = getSelectedMobileEl();
+            if (!file || !el || el.type !== 'image') return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                el.src = ev.target.result;
+                el.imgPosX = 50;
+                el.imgPosY = 50;
+                pushMobileHistory();
+                renderMobileCanvas();
+                showMobileToast('Foto berhasil diganti!');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        });
+
+        // Quick List Drawer (Daftar seluruh teks & foto supaya gampang dipilih tanpa salah tap)
+        function openQuickListDrawer() {
+            closeQuickEditSheet();
+            const sheet = document.getElementById('quick-list-sheet');
+            const list = document.getElementById('mobile-elements-list');
+            list.innerHTML = '';
+            const cvs = getActiveCanvas();
+
+            cvs.elements.forEach(el => {
+                if (el.visible === false) return;
+                const row = document.createElement('button');
+                row.className = 'w-full p-3 rounded-2xl bg-slate-50 active:bg-blue-50 border border-slate-200/80 flex items-center justify-between text-left transition';
+                const icon = el.type === 'text' ? 'fa-font text-[#0d99ff]' : el.type === 'image' ? 'fa-image text-emerald-500' : 'fa-shapes text-amber-500';
+                const label = el.type === 'text' ? (el.text || el.name) : (el.name || el.type);
+                row.innerHTML = `
+                    <div class="flex items-center space-x-3 truncate pr-2">
+                        <div class="w-8 h-8 rounded-xl bg-white shadow-2xs flex items-center justify-center shrink-0">
+                            <i class="fa-solid ${icon} text-xs"></i>
+                        </div>
+                        <div class="truncate">
+                            <div class="text-xs font-bold text-slate-800 truncate">${label}</div>
+                            <div class="text-[10px] text-slate-400 uppercase">${el.type}</div>
+                        </div>
+                    </div>
+                    <span class="text-xs font-bold text-[#0d99ff] shrink-0">Edit →</span>
+                `;
+                row.onclick = () => openQuickEditForElement(el.id);
+                list.appendChild(row);
+            });
+
+            sheet.classList.remove('closed');
+        }
+
+        function closeQuickListDrawer() {
+            document.getElementById('quick-list-sheet').classList.add('closed');
+        }
+
+        // Bind Input Controls
+        document.getElementById('m-text-input').addEventListener('input', (e) => {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.text = e.target.value;
+            el.name = el.text.substring(0, 18) || 'Teks';
+            renderMobileCanvas();
+        });
+        document.getElementById('m-text-input').addEventListener('change', pushMobileHistory);
+
+        document.getElementById('m-font-size').addEventListener('input', (e) => {
+            const el = getSelectedMobileEl();
+            if (!el) return;
+            el.fontSize = parseInt(e.target.value) || 32;
+            document.getElementById('m-font-size-val').textContent = el.fontSize + 'px';
+            renderMobileCanvas();
+        });
+        document.getElementById('m-font-size').addEventListener('change', pushMobileHistory);
+
+        document.getElementById('m-text-color').addEventListener('input', (e) => setMobileElColor(e.target.value));
+        document.getElementById('m-shape-color').addEventListener('input', (e) => setMobileElColor(e.target.value));
+
+        ['m-img-scale', 'm-img-rad', 'm-img-px', 'm-img-py'].forEach(id => {
+            document.getElementById(id).addEventListener('input', () => {
+                const el = getSelectedMobileEl();
+                if (!el || el.type !== 'image') return;
+                el.imgScale = parseInt(document.getElementById('m-img-scale').value) || 100;
+                el.borderRadius = parseInt(document.getElementById('m-img-rad').value) || 0;
+                el.imgPosX = parseInt(document.getElementById('m-img-px').value) ?? 50;
+                el.imgPosY = parseInt(document.getElementById('m-img-py').value) ?? 50;
+                document.getElementById('m-img-scale-val').textContent = el.imgScale + '%';
+                document.getElementById('m-img-rad-val').textContent = el.borderRadius + 'px';
+                document.getElementById('m-img-px-val').textContent = el.imgPosX + '%';
+                document.getElementById('m-img-py-val').textContent = el.imgPosY + '%';
+                renderMobileCanvas();
+            });
+            document.getElementById(id).addEventListener('change', pushMobileHistory);
+        });
+
+        /**
+         * ============================================================================
+         * SIMPAN JSON & EKSPOR PNG RESOLUSI PENUH DI HP
+         * ============================================================================
+         */
+        function saveMobileJSON() {
+            const data = {
+                app: 'Matrik Lite Mobile',
+                title: mobileState.title,
+                savedAt: new Date().toISOString(),
+                pages: mobileState.pages
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = (mobileState.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'matrik_lite') + '.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            showMobileToast('File JSON berhasil diunduh!');
+        }
+
+        async function exportMobilePNG() {
+            const cvs = getActiveCanvas();
+            showMobileToast('Menyiapkan gambar HD...');
+
+            const off = document.createElement('canvas');
+            off.width = cvs.width;
+            off.height = cvs.height;
+            const ctx = off.getContext('2d');
+
+            if (cvs.bgType === 'gradient') {
+                const rad = (((cvs.bgGradAngle ?? 135) - 90) * Math.PI) / 180;
+                const r = Math.hypot(cvs.width, cvs.height) / 2;
+                const g = ctx.createLinearGradient(
+                    cvs.width / 2 - Math.cos(rad) * r,
+                    cvs.height / 2 - Math.sin(rad) * r,
+                    cvs.width / 2 + Math.cos(rad) * r,
+                    cvs.height / 2 + Math.sin(rad) * r
+                );
+                g.addColorStop(0, cvs.bgGradC1 || '#0d99ff');
+                g.addColorStop(1, cvs.bgGradC2 || '#9333ea');
+                ctx.fillStyle = g;
+            } else {
+                ctx.fillStyle = cvs.bg || '#ffffff';
+            }
+            ctx.fillRect(0, 0, cvs.width, cvs.height);
+
+            for (const el of cvs.elements) {
+                if (el.visible === false) continue;
+                ctx.save();
+                ctx.globalAlpha = el.opacity ?? 1;
+                const cx = el.x + el.width / 2;
+                const cy = el.y + el.height / 2;
+                if (el.rotation) {
+                    ctx.translate(cx, cy);
+                    ctx.rotate((el.rotation * Math.PI) / 180);
+                    ctx.translate(-cx, -cy);
+                }
+
+                let fillStyle = el.color || '#000000';
+                if (el.fillType === 'gradient') {
+                    const rad = (((el.gradAngle ?? 135) - 90) * Math.PI) / 180;
+                    const r = Math.hypot(el.width, el.height) / 2;
+                    const g = ctx.createLinearGradient(
+                        cx - Math.cos(rad) * r, cy - Math.sin(rad) * r,
+                        cx + Math.cos(rad) * r, cy + Math.sin(rad) * r
+                    );
+                    g.addColorStop(0, el.gradC1 || '#0d99ff');
+                    g.addColorStop(1, el.gradC2 || '#ec4899');
+                    fillStyle = g;
+                }
+
+                if (el.type === 'rect' || el.type === 'line') {
+                    ctx.fillStyle = fillStyle;
+                    ctx.beginPath();
+                    ctx.roundRect(el.x, el.y, el.width, el.height, el.borderRadius || 0);
+                    ctx.fill();
+                } else if (el.type === 'circle') {
+                    ctx.fillStyle = fillStyle;
+                    ctx.beginPath();
+                    ctx.ellipse(cx, cy, el.width / 2, el.height / 2, 0, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (el.type === 'image') {
+                    await new Promise(resolve => {
+                        const img = new Image();
+                        img.crossOrigin = 'anonymous';
+                        img.onload = () => {
+                            ctx.save();
+                            ctx.beginPath();
+                            ctx.roundRect(el.x, el.y, el.width, el.height, el.borderRadius || 0);
+                            ctx.clip();
+                            const sc = (el.imgScale ?? 100) / 100;
+                            const px = (el.imgPosX ?? 50) / 100;
+                            const py = (el.imgPosY ?? 50) / 100;
+                            const imgRatio = img.width / img.height;
+                            const boxRatio = el.width / el.height;
+                            let dw, dh;
+                            if (imgRatio > boxRatio) {
+                                dh = el.height * sc;
+                                dw = dh * imgRatio;
+                            } else {
+                                dw = el.width * sc;
+                                dh = dw / imgRatio;
+                            }
+                            ctx.drawImage(img, el.x + (el.width - dw) * px, el.y + (el.height - dh) * py, dw, dh);
+                            ctx.restore();
+                            resolve();
+                        };
+                        img.onerror = () => resolve();
+                        img.src = el.src;
+                    });
+                } else if (el.type === 'text') {
+                    const fs = el.fontSize || 32;
+                    ctx.font = `${el.fontWeight || '700'} ${fs}px ${el.fontFamily || 'Inter, sans-serif'}`;
+                    ctx.fillStyle = fillStyle;
+                    ctx.textBaseline = 'top';
+                    const lh = fs * (el.lineHeight || 1.25);
+                    let curY = el.y + 4;
+                    (el.text || '').split('\n').forEach(line => {
+                        const words = line.split(' ');
+                        let cur = '';
+                        const lines = [];
+                        words.forEach(w => {
+                            const test = cur ? cur + ' ' + w : w;
+                            if (ctx.measureText(test).width > el.width - 8 && cur) {
+                                lines.push(cur);
+                                cur = w;
+                            } else {
+                                cur = test;
+                            }
+                        });
+                        lines.push(cur);
+                        lines.forEach(l => {
+                            let dx = el.x + 4;
+                            if (el.textAlign === 'center') { ctx.textAlign = 'center'; dx = el.x + el.width / 2; }
+                            else if (el.textAlign === 'right') { ctx.textAlign = 'right'; dx = el.x + el.width - 4; }
+                            else ctx.textAlign = 'left';
+                            ctx.fillText(l, dx, curY);
+                            curY += lh;
+                        });
+                    });
+                }
+                ctx.restore();
+            }
+
+            const a = document.createElement('a');
+            a.download = (mobileState.title.replace(/[^a-z0-9]/gi, '_').toLowerCase() || 'poster') + '_HD.png';
+            a.href = off.toDataURL('image/png', 1.0);
+            a.click();
+            showMobileToast('Poster HD berhasil disimpan!');
+        }
+
+        window.addEventListener('resize', renderMobileCanvas);
+        window.onload = function () {
+            loadJsonObjectIntoMobile(JSON.parse(JSON.stringify(DEMO_PRESETS.promo)));
+        };
+    </script>
+</body>
+</html>
